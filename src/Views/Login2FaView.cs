@@ -63,6 +63,7 @@ namespace CodexPanel
         System.Windows.Forms.Timer _totpTimer;
         Process _proc;
         bool _busy;
+        bool _emailDialogOpen;
         int _doneCount;
         int _okCount;
         int _totalCount;
@@ -605,7 +606,7 @@ namespace CodexPanel
 
         public void ReloadFromStore()
         {
-            if (_busy) return;
+            if (_busy || _emailDialogOpen) return;
             LoadStore();
             RefreshGridInternal(false);
         }
@@ -1358,7 +1359,9 @@ namespace CodexPanel
                 {
                     if (_checkedEmails.Remove(oldEmail)) _checkedEmails.Add(newEmail);
                 };
-                dialog.ShowDialog(FindForm());
+                _emailDialogOpen = true;
+                try { dialog.ShowDialog(FindForm()); }
+                finally { _emailDialogOpen = false; }
             }
             RefreshGrid();
         }

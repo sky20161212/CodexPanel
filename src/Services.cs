@@ -2047,6 +2047,23 @@ namespace CodexPanel
 
         public void SaveLoginAccounts(IEnumerable<LoginAccount> accounts)
         {
+            lock (_stateLock)
+                AtomicWriteText(LoginStorePath, SerializeLoginAccounts(accounts));
+        }
+
+        // 用户可能在浏览器中停留很久。只比较持久化字段，忽略界面排序和运行状态。
+        public void SaveEmailChanges(List<LoginAccount> current, List<LoginAccount> next)
+        {
+            lock (_stateLock)
+            {
+                if (SerializeLoginAccounts(LoadLoginAccounts()) != SerializeLoginAccounts(current))
+                    throw new InvalidOperationException("登录列表已在其他位置更改。请关闭换绑窗口，刷新后重试。");
+                AtomicWriteText(LoginStorePath, SerializeLoginAccounts(next));
+            }
+        }
+
+        static string SerializeLoginAccounts(IEnumerable<LoginAccount> accounts)
+        {
             var list = new List<Dictionary<string, object>>();
             foreach (var a in accounts)
             {
@@ -2072,7 +2089,7 @@ namespace CodexPanel
             var root = new Dictionary<string, object>();
             root["version"] = 2;
             root["accounts"] = list;
-            AtomicWriteText(LoginStorePath, NewJson().Serialize(root));
+            return NewJson().Serialize(root);
         }
 
         static string CsvEscape(string s)

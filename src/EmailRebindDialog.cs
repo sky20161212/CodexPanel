@@ -24,7 +24,7 @@ namespace CodexPanel
         public EmailRebindDialog(CodexService service, List<LoginAccount> accounts, string selectedEmail)
         {
             _accounts = accounts;
-            _tasks = new EmailRebind(accounts, service.SaveLoginAccounts);
+            _tasks = new EmailRebind(accounts, next => service.SaveEmailChanges(accounts, next));
             _mask = service.Settings.PrivacyMode;
             _selected = selectedEmail;
             Text = "邮箱换绑";

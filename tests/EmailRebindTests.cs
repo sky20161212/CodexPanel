@@ -91,6 +91,19 @@ namespace CodexPanel
             var restored = service.LoadLoginAccounts().Single(x => x.Email == changed.Email);
             Check(restored.PendingEmail == "next@example.org" && restored.PreviousEmail == a.Email && restored.EmailChangedAt != "", "restore pending and completed fields");
             Check(!File.Exists(service.AuthPath) && !File.Exists(service.HistoryPath), "no changes to active auth or 2FA log");
+            var snapshot = service.LoadLoginAccounts();
+            var guarded = new EmailRebind(snapshot, next => service.SaveEmailChanges(snapshot, next));
+            snapshot[0].RunState = 3;
+            guarded.Stage("another@example.org", snapshot[0].Email);
+            Check(service.LoadLoginAccounts()[0].PendingEmail == "another@example.org", "ignore runtime-only sort state");
+            var outside = service.LoadLoginAccounts();
+            outside[0].Note = "changed elsewhere";
+            service.SaveLoginAccounts(outside);
+            try { guarded.Resolve(snapshot[0], true); throw new Exception("expected stale list"); }
+            catch (InvalidOperationException)
+            {
+                Check(service.LoadLoginAccounts()[0].Note == "changed elsewhere" && snapshot[0].PendingEmail != "", "preserve intervening edits");
+            }
             Theme.InitDpi();
             Application.EnableVisualStyles();
             foreach (var mode in new[] { "dark", "light" })
