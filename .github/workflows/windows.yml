@@ -1,0 +1,41 @@
+name: Windows build and offline tests
+
+on:
+  push:
+    branches: [feat/email-rebind-workflow]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run helper tests with fake sessions
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python -m pip install curl_cffi pyotp
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python helper/test_helper.py
+      - name: Build Windows application and installer
+        shell: powershell
+        run: .\build.ps1 -Version 1.0.0-pr.${{ github.run_number }}
+      - name: Save portable app and installer on GitHub
+        uses: actions/upload-artifact@v4
+        with:
+          name: CodexPanel-win-x64
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 14
