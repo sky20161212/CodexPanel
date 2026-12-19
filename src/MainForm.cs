@@ -204,6 +204,7 @@ namespace CodexPanel
                 UpdateNavBadges();
                 if (_dashView != null) _dashView.RefreshData();
             });
+            _loginView.IsReauthorizing = delegate { return _dashView.IsReauthorizing; };
             _instView = new InstancesView(_svc, ShowToast, RefreshAll);
             _trashView = new TrashView(_svc, ShowToast, RefreshAll);
             _doctorView = new DoctorView(_svc, ShowToast, RefreshAll);

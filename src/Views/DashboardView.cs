@@ -60,6 +60,7 @@ namespace CodexPanel
         bool _switching;
         bool _syncingQuota;
         bool _reauthorizing;
+        public bool IsReauthorizing { get { return _reauthorizing; } }
         int _hoverTagRow = -1;
         int _trashCount;
 

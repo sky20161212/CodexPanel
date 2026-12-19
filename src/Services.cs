@@ -2033,6 +2033,9 @@ namespace CodexPanel
                         Message = Str(d, "message") ?? "",
                         UpdatedAt = Str(d, "updated_at") ?? "",
                         LastRebindAt = Str(d, "last_rebind_at") ?? "",
+                        PendingEmail = Str(d, "pending_email") ?? "",
+                        PreviousEmail = Str(d, "previous_email") ?? "",
+                        EmailChangedAt = Str(d, "email_changed_at") ?? "",
                         Note = Str(d, "note") ?? ""
                     };
                     if (a.Email.Length > 0) list.Add(a);
@@ -2060,6 +2063,9 @@ namespace CodexPanel
                 d["message"] = a.Message ?? "";
                 d["updated_at"] = a.UpdatedAt ?? "";
                 d["last_rebind_at"] = a.LastRebindAt ?? "";
+                d["pending_email"] = a.PendingEmail ?? "";
+                d["previous_email"] = a.PreviousEmail ?? "";
+                d["email_changed_at"] = a.EmailChangedAt ?? "";
                 d["note"] = a.Note ?? "";
                 list.Add(d);
             }
@@ -2335,6 +2341,9 @@ namespace CodexPanel
                 payload["message"] = acc.Message;
                 payload["updated_at"] = acc.UpdatedAt;
                 payload["last_rebind_at"] = acc.LastRebindAt;
+                payload["pending_email"] = acc.PendingEmail;
+                payload["previous_email"] = acc.PreviousEmail;
+                payload["email_changed_at"] = acc.EmailChangedAt;
                 payload["note"] = acc.Note;
                 AtomicWriteText(Path.Combine(TrashDir, payloadName), NewJson().Serialize(payload));
 
@@ -2408,9 +2417,21 @@ namespace CodexPanel
                         Message = "已从回收站还原",
                         UpdatedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
                         LastRebindAt = Str(d, "last_rebind_at") ?? "",
+                        PendingEmail = Str(d, "pending_email") ?? "",
+                        PreviousEmail = Str(d, "previous_email") ?? "",
+                        EmailChangedAt = Str(d, "email_changed_at") ?? "",
                         Note = Str(d, "note") ?? ""
                     };
                     var all = LoadLoginAccounts();
+                    if (all.Any(x => string.Equals(x.PendingEmail, restored.Email, StringComparison.OrdinalIgnoreCase)
+                        || (restored.PendingEmail.Length > 0 && (string.Equals(x.Email, restored.PendingEmail, StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(x.PendingEmail, restored.PendingEmail, StringComparison.OrdinalIgnoreCase)))
+                        || (string.Equals(x.Email, restored.Email, StringComparison.OrdinalIgnoreCase)
+                            && (x.PendingEmail.Length > 0 || x.PreviousEmail.Length > 0 || restored.PendingEmail.Length > 0 || restored.PreviousEmail.Length > 0))))
+                    {
+                        message = "还原的邮箱与现有换绑记录冲突，请先核对账号。";
+                        return false;
+                    }
                     all.RemoveAll(x => string.Equals(x.Email, restored.Email, StringComparison.OrdinalIgnoreCase));
                     all.Add(restored);
                     SaveLoginAccounts(all);

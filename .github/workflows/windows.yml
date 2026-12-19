@@ -32,6 +32,14 @@ jobs:
       - name: Build Windows application and installer
         shell: powershell
         run: .\build.ps1 -Version 1.0.0-pr.${{ github.run_number }}
+      - name: Test email changes in an isolated profile
+        shell: pwsh
+        run: |
+          $fx = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
+          $sources = (Get-ChildItem src -Filter *.cs -Recurse).FullName
+          & "$fx\csc.exe" /nologo /target:exe /platform:x64 /codepage:65001 /main:CodexPanel.EmailRebindTests /out:"$env:RUNNER_TEMP\RebindTests.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll @sources tests/EmailRebindTests.cs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$env:RUNNER_TEMP\RebindTests.exe"
       - name: Save portable app and installer on GitHub
         uses: actions/upload-artifact@v4
         with:
