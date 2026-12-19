@@ -316,6 +316,11 @@ namespace CodexPanel
         public string Message = "";
         public string UpdatedAt = "";
         public string LastRebindAt = "";
+        // 邮箱任务只保存地址，独立于 2FA 变更记录。
+        public string PendingEmail = "";
+        public string PreviousEmail = "";
+        public string EmailChangedAt = "";
+        public LoginAccount Copy() { return (LoginAccount)MemberwiseClone(); }
         public string Note = "";
         public string LiveStage = "";
         // 运行期实时排序状态（不落盘）：0=未执行, 1=排队中, 2=正在执行, 3=已完成

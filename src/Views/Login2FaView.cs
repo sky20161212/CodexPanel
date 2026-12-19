@@ -49,6 +49,8 @@ namespace CodexPanel
         ModernButton _btnExtract;
         ModernButton _btnToCodex;
         ModernButton _btnRebind;
+        ModernButton _btnEmail;
+        public Func<bool> IsReauthorizing { get; set; }
         ModernButton _btnStop;
         ModernButton _btnCheckProxy;
         ModernButton _btnCopy;
@@ -61,6 +63,7 @@ namespace CodexPanel
         System.Windows.Forms.Timer _totpTimer;
         Process _proc;
         bool _busy;
+        bool _emailDialogOpen;
         int _doneCount;
         int _okCount;
         int _totalCount;
@@ -144,6 +147,9 @@ namespace CodexPanel
             btnHistory.Click += delegate { ShowHistoryDialog(); };
 
             headRight.Controls.Add(_lblEnvBadge);
+            _btnEmail = new ModernButton("邮箱换绑", ButtonVariant.Blue, 88) { Height = Theme.S(32), Margin = Theme.Pad(0, 0, 6, 0) };
+            _btnEmail.Click += delegate { ShowEmailRebind(); };
+            headRight.Controls.Add(_btnEmail);
             headRight.Controls.Add(btnAddOne);
             headRight.Controls.Add(btnHistory);
 
@@ -499,6 +505,7 @@ namespace CodexPanel
             ctx.Items.Add("提取选中账号 AT", null, delegate { RunOp("extract_at", SelectedAccounts()); });
             ctx.Items.Add("一键登录并导入为 Codex 切号存档 (OAuth)", null, delegate { RunOp("codex_oauth_login", SelectedAccounts()); });
             ctx.Items.Add("换绑选中账号 2FA", null, delegate { RunOp("rebind_2fa", SelectedAccounts()); });
+            ctx.Items.Add("换绑登录邮箱…", null, delegate { ShowEmailRebind(); });
             ctx.Items.Add("打开导出中心（全格式 AT + 账号密码/新 2FA）…", null, delegate { OpenExportDialog(); });
             ctx.Items.Add(new ToolStripSeparator());
             ctx.Items.Add("移入回收站", null, delegate { DeleteSelected(); });
@@ -599,7 +606,7 @@ namespace CodexPanel
 
         public void ReloadFromStore()
         {
-            if (_busy) return;
+            if (_busy || _emailDialogOpen) return;
             LoadStore();
             RefreshGridInternal(false);
         }
@@ -887,6 +894,7 @@ namespace CodexPanel
                 statusText = a.Message ?? "";
             if (!string.IsNullOrEmpty(a.LastRebindAt) && statusText.IndexOf("换绑", StringComparison.Ordinal) < 0)
                 statusText = "✓新2FA · " + statusText;
+            if (!string.IsNullOrEmpty(a.PendingEmail)) statusText = "邮箱待确认 · " + statusText;
             if (!string.IsNullOrEmpty(a.Note)) statusText = "[" + Trunc(a.Note, 16) + "] " + statusText;
             return statusText;
         }
@@ -1334,6 +1342,28 @@ namespace CodexPanel
                     _toast("写入导出文件失败：" + ex.Message, Theme.Red);
                 }
             }
+        }
+
+        void ShowEmailRebind()
+        {
+            if (_busy || (IsReauthorizing != null && IsReauthorizing()))
+            {
+                _toast("请等待当前登录或授权任务结束。", Theme.Amber);
+                return;
+            }
+            var selected = SelectedAccounts();
+            string email = selected.Count == 1 ? selected[0].Email : "";
+            using (var dialog = new EmailRebindDialog(_svc, _accounts, email))
+            {
+                dialog.EmailChanged += delegate(string oldEmail, string newEmail)
+                {
+                    if (_checkedEmails.Remove(oldEmail)) _checkedEmails.Add(newEmail);
+                };
+                _emailDialogOpen = true;
+                try { dialog.ShowDialog(FindForm()); }
+                finally { _emailDialogOpen = false; }
+            }
+            RefreshGrid();
         }
 
         void ShowHistoryDialog()
@@ -1841,6 +1871,7 @@ namespace CodexPanel
             _btnExtract.Enabled = !busy;
             if (_btnToCodex != null) _btnToCodex.Enabled = !busy;
             _btnRebind.Enabled = !busy;
+            _btnEmail.Enabled = !busy;
             _btnDelete.Enabled = !busy;
             _btnStop.Enabled = busy;
             _btnStop.Visible = busy;

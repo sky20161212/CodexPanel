@@ -385,6 +385,16 @@ namespace CodexPanel
                         MessageBox.Show(f, "请填写有效的邮箱、密码以及 Base32 2FA 密钥。", "格式校验", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         return;
                     }
+                    if (!isNew && !string.Equals(acc.Email, em, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (!string.IsNullOrEmpty(acc.PendingEmail))
+                        {
+                            MessageBox.Show(f, "该账号有待确认的邮箱换绑，请先在「邮箱换绑」中完成或取消。");
+                            return;
+                        }
+                        // 手工修正登录名不能沿用旧的换绑结果。
+                        acc.PreviousEmail = acc.EmailChangedAt = "";
+                    }
                     acc.Email = em;
                     acc.Password = pw;
                     acc.TotpSecret = sec;
