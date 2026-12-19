@@ -15,10 +15,10 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Run helper tests with fake sessions
@@ -37,11 +37,11 @@ jobs:
         run: |
           $fx = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
           $sources = (Get-ChildItem src -Filter *.cs -Recurse).FullName
-          & "$fx\csc.exe" /nologo /target:exe /platform:x64 /codepage:65001 /main:CodexPanel.EmailRebindTests /out:"$env:RUNNER_TEMP\RebindTests.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll @sources tests/EmailRebindTests.cs
+          & "$fx\csc.exe" /nologo /target:exe /platform:x64 /codepage:65001 /main:CodexPanel.EmailRebindTests /out:"$env:RUNNER_TEMP\RebindTests.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll @sources "$env:GITHUB_WORKSPACE\tests\EmailRebindTests.cs"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & "$env:RUNNER_TEMP\RebindTests.exe"
       - name: Save portable app and installer on GitHub
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: CodexPanel-win-x64
           path: dist/*.zip
